@@ -1,10 +1,10 @@
 // Isi konfigurasi Firebase dari Project settings > Your apps > Web app.
 // Nilai konfigurasi web ini memang digunakan oleh aplikasi browser.
 const firebaseConfig = {
-    apiKey: 'ISI_API_KEY',
-    authDomain: 'ISI_PROJECT_ID.firebaseapp.com',
-    projectId: 'ISI_PROJECT_ID',
-    appId: 'ISI_APP_ID'
+    apiKey: 'AIzaSyCt-n5Pxi32b15FNzTMSQnbTegIBBgE_rU',
+    authDomain: 'laporkampus-d6503.firebaseapp.com',
+    projectId: 'laporkampus-d6503',
+    appId: '1:735948538503:web:56f0f44eb24821a17c2e22'
 };
 const firebaseConfigured = Object.values(firebaseConfig).every(value => value && !value.startsWith('ISI_'));
 let auth = null;
