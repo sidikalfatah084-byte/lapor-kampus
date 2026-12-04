@@ -145,7 +145,15 @@ document.querySelector('#google-login').addEventListener('click', async () => {
         openPortal({ identity: googleUser.email, name: googleUser.displayName || 'Mahasiswa', photoData: account.photoData || googleUser.photoURL || '' }, 'mahasiswa');
     } catch (error) {
         console.error('Google sign-in error:', error);
-        toast(error.code === 'auth/unauthorized-domain' ? 'Domain situs belum diizinkan pada Firebase Authentication.' : 'Google gagal masuk. Periksa konfigurasi Firebase dan coba lagi.');
+        const googleErrorMessages = {
+            'auth/unauthorized-domain': 'Domain situs belum diizinkan pada Firebase Authentication.',
+            'auth/operation-not-allowed': 'Penyedia Google belum aktif atau belum disimpan di Firebase.',
+            'auth/invalid-api-key': 'API key Firebase tidak cocok. Salin ulang konfigurasi aplikasi Web.',
+            'auth/popup-blocked': 'Popup Google diblokir browser. Izinkan popup untuk situs ini lalu coba lagi.',
+            'auth/popup-closed-by-user': 'Jendela Google ditutup sebelum proses masuk selesai.',
+            'auth/network-request-failed': 'Koneksi ke Firebase gagal. Periksa internet lalu coba lagi.'
+        };
+        toast(googleErrorMessages[error.code] || `Google gagal masuk (${error.code || 'unknown'}). Catat kode ini untuk diperiksa.`);
     } finally {
         button.disabled = false;
     }
