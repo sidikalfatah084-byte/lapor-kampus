@@ -1,3 +1,19 @@
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+
+// Isi konfigurasi Firebase dari Project settings > Your apps > Web app.
+// Nilai konfigurasi web ini memang digunakan oleh aplikasi browser.
+const firebaseConfig = {
+    apiKey: 'ISI_API_KEY',
+    authDomain: 'ISI_PROJECT_ID.firebaseapp.com',
+    projectId: 'ISI_PROJECT_ID',
+    appId: 'ISI_APP_ID'
+};
+const firebaseConfigured = Object.values(firebaseConfig).every(value => value && !value.startsWith('ISI_'));
+const firebaseApp = firebaseConfigured ? initializeApp(firebaseConfig) : null;
+const auth = firebaseApp ? getAuth(firebaseApp) : null;
+const googleProvider = auth ? new GoogleAuthProvider() : null;
+
 const defaultReports = () => [];
 let reports = load('laporkampus-reports', defaultReports()).filter(r => !['LP-2401', 'LP-2398', 'LP-2392', 'LP-2387', 'LP-2379', 'LP-2375'].includes(r.id)), users = load('laporkampus-users', () => []), role = 'mahasiswa', currentUser = null, page = 'dashboard', listFilter = '', searchTerm = '';
 function load(key, fallback) {
@@ -65,53 +81,7 @@ notificationButton.addEventListener('click', () => {
 const studentNav = [['dashboard', '▦', 'Ringkasan'], ['new', '＋', 'Buat laporan'], ['mine', '▤', 'Laporan saya'], ['guide', 'ⓘ', 'Panduan pelaporan'], ['profile', '♙', 'Profil saya']];
 const adminNav = [['dashboard', '▦', 'Ringkasan'], ['all', '▤', 'Semua laporan'], ['categories', '▧', 'Kategori fasilitas'], ['students', '♙', 'Data pelapor'], ['guide', 'ⓘ', 'Panduan pelaporan']];
 const studentId = () => currentUser?.identity || '';
-function setRole(next) {
-    role = next;
-    document.querySelectorAll('.role-tab').forEach(b => b.classList.toggle('active', b.dataset.role === role));
-    const label = document.querySelector('#identity-label');
-    label.childNodes[0].textContent = role === 'admin' ? 'Email admin' : 'NIM';
-    document.querySelector('[name="identity"]').placeholder = role === 'admin' ? 'admin@kampus.ac.id' : 'Contoh: 23101234';
-    document.querySelector('#demo-hint').textContent = role === 'admin' ? 'Admin demo · kata sandi: demo' : 'Daftar terlebih dahulu untuk membuat akun mahasiswa';
-}
-document.querySelectorAll('.role-tab').forEach(b => b.addEventListener('click', () => setRole(b.dataset.role)));
-setRole('mahasiswa');
 const loginForm = document.querySelector('#login-form');
-const signupLink = document.createElement('button');
-signupLink.type = 'button';
-signupLink.className = 'auth-switch';
-signupLink.innerHTML = 'Belum punya akun? <b>Daftar sebagai mahasiswa</b>';
-loginForm.after(signupLink);
-const signupDialog = document.createElement('dialog');
-signupDialog.id = 'signup-dialog';
-signupDialog.innerHTML = '<form id="signup-form"><div class="dialog-head"><div><p class="eyebrow">AKUN BARU</p><h2>Daftar mahasiswa</h2></div><button type="button" class="close-dialog" id="signup-close">×</button></div><label>Nama lengkap<input name="name" required minlength="3" placeholder="Masukkan nama sesuai identitas"></label><label>NIM<input name="identity" required minlength="5" placeholder="Contoh: 23101234"></label><label>Kata sandi<input name="password" type="password" required minlength="4" placeholder="Minimal 4 karakter"></label><label>Ulangi kata sandi<input name="confirm" type="password" required minlength="4" placeholder="Ketik ulang kata sandi"></label><button class="btn-primary full" type="submit">Buat akun <span>→</span></button></form>';
-document.body.append(signupDialog);
-signupLink.addEventListener('click', () => signupDialog.showModal());
-document.querySelector('#signup-close').addEventListener('click', () => signupDialog.close());
-document.querySelector('#signup-form').addEventListener('submit', e => {
-    e.preventDefault();
-    const d = new FormData(e.currentTarget), name = d.get('name').trim(), identity = d.get('identity').trim(), password = d.get('password');
-    if (role !== 'mahasiswa') {
-        toast('Pendaftaran hanya tersedia untuk mahasiswa');
-        return;
-    }
-    if (password !== d.get('confirm')) {
-        toast('Konfirmasi kata sandi belum cocok');
-        return;
-    }
-    if (users.some(u => u.identity.toLowerCase() === identity.toLowerCase())) {
-        toast('NIM tersebut sudah terdaftar');
-        return;
-    }
-    users.push({
-        name, identity, password
-    });
-    localStorage.setItem('laporkampus-users', JSON.stringify(users));
-    e.currentTarget.reset();
-    signupDialog.close();
-    document.querySelector('[name="identity"]').value = identity;
-    document.querySelector('[name="password"]').value = '';
-    toast('Akun berhasil dibuat. Silakan masuk');
-});
 function updateAvatarElements() {
     [document.querySelector('#avatar'), document.querySelector('#top-avatar')].forEach(el => {
         if (currentUser?.photoData)
@@ -120,28 +90,9 @@ function updateAvatarElements() {
             el.textContent = (currentUser?.name?.[0] || '?').toUpperCase();
     });
 }
-document.querySelector('#login-form').addEventListener('submit', e => {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget), identity = fd.get('identity').trim(), password = fd.get('password');
-    if (role === 'admin') {
-        if (password !== 'demo') {
-            toast('Kata sandi admin demo adalah demo');
-            return;
-        }
-        currentUser = {
-            identity, name: 'Admin Kampus'
-        };
-    }
-    else {
-        const account = users.find(u => u.identity.toLowerCase() === identity.toLowerCase() && u.password === password);
-        if (!account) {
-            toast('Akun tidak ditemukan atau kata sandi salah');
-            return;
-        }
-        currentUser = {
-            identity: account.identity, name: account.name, photoData: account.photoData || ''
-        };
-    }
+function openPortal(user, accountRole) {
+    currentUser = user;
+    role = accountRole;
     document.querySelector('#login-screen').classList.add('hidden');
     document.querySelector('#app-shell').classList.remove('hidden');
     document.querySelector('#user-name').textContent = currentUser.name;
@@ -152,9 +103,48 @@ document.querySelector('#login-form').addEventListener('submit', e => {
     }).format(new Date());
     renderNav();
     go('dashboard');
+}
+document.querySelector('#login-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget), identity = fd.get('identity').trim(), password = fd.get('password');
+    if (identity.toLowerCase() !== 'admin' || password !== 'demo') {
+        toast('Admin gunakan username admin dan kata sandi demo. Mahasiswa masuk dengan Google.');
+        return;
+    }
+    openPortal({ identity: 'admin', name: 'Admin Kampus' }, 'admin');
 });
-document.querySelector('#logout').addEventListener('click', () => {
+document.querySelector('#google-login').addEventListener('click', async () => {
+    if (!auth) {
+        toast('Google belum aktif. Isi konfigurasi Firebase di bagian atas app.js, lalu deploy ulang.');
+        return;
+    }
+    const button = document.querySelector('#google-login');
+    button.disabled = true;
+    try {
+        const result = await signInWithPopup(auth, googleProvider);
+        const googleUser = result.user;
+        let account = users.find(user => user.identity?.toLowerCase() === googleUser.email?.toLowerCase());
+        if (!account) {
+            account = { identity: googleUser.email, name: googleUser.displayName || 'Mahasiswa', provider: 'google', photoData: googleUser.photoURL || '' };
+            users.push(account);
+        } else {
+            account.name = googleUser.displayName || account.name;
+            account.provider = 'google';
+            account.photoData ||= googleUser.photoURL || '';
+        }
+        localStorage.setItem('laporkampus-users', JSON.stringify(users));
+        openPortal({ identity: googleUser.email, name: googleUser.displayName || 'Mahasiswa', photoData: account.photoData || googleUser.photoURL || '' }, 'mahasiswa');
+    } catch (error) {
+        console.error('Google sign-in error:', error);
+        toast(error.code === 'auth/unauthorized-domain' ? 'Domain situs belum diizinkan pada Firebase Authentication.' : 'Google gagal masuk. Periksa konfigurasi Firebase dan coba lagi.');
+    } finally {
+        button.disabled = false;
+    }
+});
+document.querySelector('#logout').addEventListener('click', async () => {
+    if (auth && role === 'mahasiswa') await signOut(auth).catch(error => console.error('Firebase sign-out error:', error));
     currentUser = null;
+    role = 'mahasiswa';
     document.querySelector('#app-shell').classList.add('hidden');
     document.querySelector('#login-screen').classList.remove('hidden');
     document.querySelector('#login-form').reset();
@@ -275,7 +265,7 @@ function guide() {
 function profile() {
     setTitle('Profil saya', 'Informasi akun dan foto profil.');
     const avatar = currentUser.photoData ? `<img src="${currentUser.photoData}" alt="Foto profil">` : `<span>${esc(currentUser.name[0].toUpperCase())}</span>`;
-    document.querySelector('#view').innerHTML = `<div class="profile-card"><div class="profile-hero"><div class="profile-photo-large">${avatar}</div><div><h2>${esc(currentUser.name)}</h2><p>${role === 'admin' ? 'Administrator' : 'Mahasiswa · ' + esc(currentUser.identity)}</p>${role === 'mahasiswa' ? '<label class="profile-photo-control">Pilih foto profil<input id="profile-photo-input" type="file" accept="image/*"></label><small>Gambar maksimal 5 MB. Foto disimpan pada browser ini.</small>' : ''}</div></div><div class="profile-row"><span>Nama</span><strong>${esc(currentUser.name)}</strong></div><div class="profile-row"><span>${role === 'admin' ? 'Email' : 'NIM'}</span><strong>${esc(currentUser.identity)}</strong></div><div class="profile-row"><span>Jenis akun</span><strong>${role === 'admin' ? 'Administrator' : 'Mahasiswa'}</strong></div><div class="profile-row"><span>Total laporan</span><strong>${myReports().length} laporan</strong></div><div class="profile-row"><span>Akun</span><strong>${role === 'admin' ? 'Akun demo' : 'Terdaftar'}</strong></div></div>`;
+    document.querySelector('#view').innerHTML = `<div class="profile-card"><div class="profile-hero"><div class="profile-photo-large">${avatar}</div><div><h2>${esc(currentUser.name)}</h2><p>${role === 'admin' ? 'Administrator' : 'Mahasiswa · ' + esc(currentUser.identity)}</p>${role === 'mahasiswa' ? '<label class="profile-photo-control">Pilih foto profil<input id="profile-photo-input" type="file" accept="image/*"></label><small>Gambar maksimal 5 MB. Foto disimpan pada browser ini.</small>' : ''}</div></div><div class="profile-row"><span>Nama</span><strong>${esc(currentUser.name)}</strong></div><div class="profile-row"><span>${role === 'admin' ? 'Username' : 'Email Google'}</span><strong>${esc(currentUser.identity)}</strong></div><div class="profile-row"><span>Jenis akun</span><strong>${role === 'admin' ? 'Administrator' : 'Mahasiswa'}</strong></div><div class="profile-row"><span>Total laporan</span><strong>${myReports().length} laporan</strong></div><div class="profile-row"><span>Akun</span><strong>${role === 'admin' ? 'Akun demo' : 'Google terverifikasi'}</strong></div></div>`;
     const input = document.querySelector('#profile-photo-input');
     if (input)
         input.addEventListener('change', async () => {
