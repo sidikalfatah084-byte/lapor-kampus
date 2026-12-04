@@ -1,6 +1,3 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-
 // Isi konfigurasi Firebase dari Project settings > Your apps > Web app.
 // Nilai konfigurasi web ini memang digunakan oleh aplikasi browser.
 const firebaseConfig = {
@@ -10,9 +7,8 @@ const firebaseConfig = {
     appId: 'ISI_APP_ID'
 };
 const firebaseConfigured = Object.values(firebaseConfig).every(value => value && !value.startsWith('ISI_'));
-const firebaseApp = firebaseConfigured ? initializeApp(firebaseConfig) : null;
-const auth = firebaseApp ? getAuth(firebaseApp) : null;
-const googleProvider = auth ? new GoogleAuthProvider() : null;
+let auth = null;
+let googleProvider = null;
 
 const defaultReports = () => [];
 let reports = load('laporkampus-reports', defaultReports()).filter(r => !['LP-2401', 'LP-2398', 'LP-2392', 'LP-2387', 'LP-2379', 'LP-2375'].includes(r.id)), users = load('laporkampus-users', () => []), role = 'mahasiswa', currentUser = null, page = 'dashboard', listFilter = '', searchTerm = '';
@@ -114,13 +110,26 @@ document.querySelector('#login-form').addEventListener('submit', e => {
     openPortal({ identity: 'admin', name: 'Admin Kampus' }, 'admin');
 });
 document.querySelector('#google-login').addEventListener('click', async () => {
-    if (!auth) {
+    if (!firebaseConfigured) {
         toast('Google belum aktif. Isi konfigurasi Firebase di bagian atas app.js, lalu deploy ulang.');
+        return;
+    }
+    if (location.protocol === 'file:') {
+        toast('Login Google perlu HTTPS. Buka situs Vercel atau jalankan lewat server lokal.');
         return;
     }
     const button = document.querySelector('#google-login');
     button.disabled = true;
     try {
+        if (!auth) {
+            const [{ initializeApp }, { getAuth, GoogleAuthProvider }] = await Promise.all([
+                import('https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js'),
+                import('https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js')
+            ]);
+            auth = getAuth(initializeApp(firebaseConfig));
+            googleProvider = new GoogleAuthProvider();
+        }
+        const { signInWithPopup } = await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js');
         const result = await signInWithPopup(auth, googleProvider);
         const googleUser = result.user;
         let account = users.find(user => user.identity?.toLowerCase() === googleUser.email?.toLowerCase());
@@ -142,7 +151,10 @@ document.querySelector('#google-login').addEventListener('click', async () => {
     }
 });
 document.querySelector('#logout').addEventListener('click', async () => {
-    if (auth && role === 'mahasiswa') await signOut(auth).catch(error => console.error('Firebase sign-out error:', error));
+    if (auth && role === 'mahasiswa') {
+        const { signOut } = await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js');
+        await signOut(auth).catch(error => console.error('Firebase sign-out error:', error));
+    }
     currentUser = null;
     role = 'mahasiswa';
     document.querySelector('#app-shell').classList.add('hidden');
