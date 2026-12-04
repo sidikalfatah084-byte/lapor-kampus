@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <script src="app.js" defer></script>
+    <script type="module" src="app.js"></script>
   </head>
   <body>
     <div id="login-screen" class="login-screen">
@@ -24,18 +24,17 @@
         <div class="login-box">
           <p class="eyebrow">SELAMAT DATANG</p>
           <h2>Masuk ke akunmu</h2>
-          <p class="subtle">Pilih jenis akun untuk melanjutkan ke portal.</p>
-          <div class="role-switch">
-            <button class="role-tab active" data-role="mahasiswa">Mahasiswa</button>
-            <button class="role-tab" data-role="admin">Admin</button>
-          </div>
+          <p class="subtle">Admin masuk dengan akun demo. Mahasiswa masuk atau mendaftar dengan Google.</p>
           <form id="login-form">
-            <label id="identity-label">NIM<input name="identity" required placeholder="Contoh: 23101234"></label>
-            <label>Kata sandi<input name="password" type="password" required placeholder="Masukkan kata sandi"></label>
-            <button class="btn-primary full" type="submit">Masuk ke portal <span>→</span></button>
+            <label>Username admin<input name="identity" required autocomplete="username" placeholder="Masukkan admin"></label>
+            <label>Kata sandi admin<input name="password" type="password" required autocomplete="current-password" placeholder="Masukkan kata sandi admin"></label>
+            <button class="btn-primary full" type="submit">Masuk sebagai admin <span>→</span></button>
           </form>
-          <div class="demo-credentials"><strong>Akun demo</strong><span id="demo-hint">Mahasiswa: nim apa saja · sandi: demo</span></div>
-          <p class="login-note">Prototipe pembelajaran. Tidak mengirim data ke server.</p>
+          <div class="login-divider"><span>ATAU</span></div>
+          <button id="google-login" class="google-login" type="button"><span class="google-mark">G</span>Masuk / daftar dengan Google</button>
+          <p class="login-help">Pertama kali menggunakan Google? Akun mahasiswa akan dibuat otomatis setelah verifikasi berhasil.</p>
+          <div class="demo-credentials"><strong>Akun admin demo</strong><span>Username: admin · Kata sandi: demo</span></div>
+          <p class="login-note">Data laporan pada versi ini masih tersimpan di browser masing-masing.</p>
         </div>
       </div>
     </div>
